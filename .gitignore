@@ -1,0 +1,15 @@
+.env
+ca-certificate.crt
+instance/
+*.db
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/

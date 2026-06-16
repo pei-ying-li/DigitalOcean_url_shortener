@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>URL Shortener — DO Demo</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: #0069ff11; min-height: 100vh; }
+    .card { border: none; box-shadow: 0 4px 24px rgba(0,105,255,.12); }
+    .brand { color: #0069ff; font-weight: 700; }
+    #result-box { display: none; }
+    .copy-btn { cursor: pointer; }
+  </style>
+</head>
+<body>
+<div class="container py-5" style="max-width: 640px">
+  <h1 class="text-center mb-1 brand">⚡ Shortify</h1>
+  <p class="text-center text-muted mb-4">Powered by Flask · PostgreSQL · Redis</p>
+
+  <div class="card p-4 mb-3">
+    <h5 class="mb-3">Shorten a URL</h5>
+    <div class="mb-3">
+      <label class="form-label">Long URL <span class="text-danger">*</span></label>
+      <input id="url" type="url" class="form-control" placeholder="https://example.com/very/long/path">
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col">
+        <label class="form-label">Custom alias <span class="text-muted">(optional)</span></label>
+        <input id="alias" type="text" class="form-control" placeholder="my-link">
+      </div>
+      <div class="col">
+        <label class="form-label">Expires in seconds <span class="text-muted">(optional)</span></label>
+        <input id="ttl" type="number" class="form-control" placeholder="3600">
+      </div>
+    </div>
+    <button onclick="shorten()" class="btn btn-primary w-100">Shorten</button>
+    <div id="error-box" class="alert alert-danger mt-3 d-none"></div>
+  </div>
+
+  <div id="result-box" class="card p-4 mb-3">
+    <h6 class="text-muted mb-2">Your short link</h6>
+    <div class="input-group">
+      <input id="short-url" type="text" class="form-control fw-bold" readonly>
+      <button class="btn btn-outline-secondary copy-btn" onclick="copyLink()">Copy</button>
+    </div>
+    <small class="text-muted mt-2 d-block" id="meta-line"></small>
+  </div>
+
+  <div class="card p-4">
+    <h5 class="mb-3">Lookup metadata</h5>
+    <div class="input-group">
+      <input id="lookup-alias" type="text" class="form-control" placeholder="alias">
+      <button class="btn btn-outline-primary" onclick="lookup()">Lookup</button>
+    </div>
+    <pre id="meta-output" class="mt-3 bg-light p-3 rounded d-none" style="font-size:.82rem"></pre>
+  </div>
+</div>
+
+<script>
+  const BASE = "{{ base_url }}";
+
+  async function shorten() {
+    const url   = document.getElementById("url").value.trim();
+    const alias = document.getElementById("alias").value.trim();
+    const ttl   = document.getElementById("ttl").value.trim();
+    const errBox = document.getElementById("error-box");
+
+    errBox.classList.add("d-none");
+    document.getElementById("result-box").style.display = "none";
+
+    if (!url) { showErr("URL is required"); return; }
+
+    const body = { url };
+    if (alias) body.alias = alias;
+    if (ttl)   body.ttl   = parseInt(ttl);
+
+    const res  = await fetch("/api/shorten", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+
+    if (!res.ok) { showErr(data.error || "Unknown error"); return; }
+
+    document.getElementById("short-url").value = data.short_url;
+    document.getElementById("meta-line").textContent =
+      `Created: ${new Date(data.created_at).toLocaleString()} · Expires: ${data.expires_at ? new Date(data.expires_at).toLocaleString() : "never"}`;
+    document.getElementById("result-box").style.display = "block";
+  }
+
+  async function lookup() {
+    const alias = document.getElementById("lookup-alias").value.trim();
+    if (!alias) return;
+    const res  = await fetch(`/api/urls/${alias}`);
+    const data = await res.json();
+    const pre  = document.getElementById("meta-output");
+    pre.textContent = JSON.stringify(data, null, 2);
+    pre.classList.remove("d-none");
+  }
+
+  function copyLink() {
+    navigator.clipboard.writeText(document.getElementById("short-url").value);
+  }
+
+  function showErr(msg) {
+    const b = document.getElementById("error-box");
+    b.textContent = msg;
+    b.classList.remove("d-none");
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+name: Auto PR to main
+
+on:
+  push:
+    branches-ignore:
+      - main
+
+jobs:
+  create-pr:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create PR (skip if already exists)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="${{ github.ref_name }}"
+          gh pr create \
+            --title "feat: ${BRANCH}" \
+            --body "$(cat <<'EOF'
+          ## Auto-generated PR
+
+          **Branch:** \`${{ github.ref_name }}\`
+          **Commit:** ${{ github.sha }}
+
+          ### Checklist
+          - [ ] CI tests pass
+          - [ ] Redis cache behaviour verified
+          - [ ] README updated if needed
+          EOF
+          )" \
+            --base main \
+            --head "${BRANCH}" \
+          || echo "PR already exists for branch ${BRANCH} — skipping."
