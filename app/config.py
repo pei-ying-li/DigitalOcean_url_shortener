@@ -4,6 +4,7 @@ import os
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-in-prod")
     _db_url = os.environ.get("DATABASE_URL", "")
+    print(f"[config] DATABASE_URL prefix: {_db_url[:30]!r}")
     SQLALCHEMY_DATABASE_URI = _db_url.replace("postgres://", "postgresql://", 1)
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     REDIS_URL = os.environ.get("REDIS_URL")
